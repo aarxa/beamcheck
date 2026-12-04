@@ -1,0 +1,19 @@
+HEAP-1 scans [501, 1501, 2501] (132494 returns)
+
+beams from the sensor origin: lens (tangential, radial, up) = [0.0, 0.0, 0.0] mm
+    elevation vs calibration file: rms 0.0866 deg, 99th pct |res| 0.3025 deg
+    azimuth within a block:        rms 0.03080 deg
+
+fitted lens position: lens (tangential, radial, up) = [-13.38, 31.8, -0.02] mm
+    elevation vs calibration file: rms 0.0051 deg, 99th pct |res| 0.0097 deg
+    azimuth within a block:        rms 0.00010 deg
+
+lens position used (xt32.LENS): lens (tangential, radial, up) = [-13.38, 32.02, 0.06] mm
+    elevation vs calibration file: rms 0.0053 deg, 99th pct |res| 0.0145 deg
+    azimuth within a block:        rms 0.00010 deg
+    channel azimuth offsets from the points, relative to channel 1 (deg):
+      +0.000 +0.010 +0.010 +0.010 +0.020 +0.020 +0.020 +0.020 +0.020 +0.030 +0.030 +0.020 +0.020 +0.020 +0.020 +0.020 +0.020 +0.010 +0.010 +0.010 +0.010 -0.000 -0.000 -0.000 -0.010 -0.020 -0.020 -0.030 -0.040 -0.040 -0.050 -0.059
+    the same from the calibration file:
+      +0.000 +0.004 +0.007 +0.011 +0.015 +0.017 +0.019 +0.022 +0.022 +0.024 +0.024 +0.022 +0.020 +0.019 +0.017 +0.016 +0.014 +0.011 +0.009 +0.006 +0.005 +0.002 -0.002 -0.006 -0.012 -0.018 -0.025 -0.032 -0.038 -0.046 -0.053 -0.058
+    largest difference 0.0063 deg
+
