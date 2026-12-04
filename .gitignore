@@ -1,0 +1,9 @@
+# GrandTour data and everything derived from it stays local
+data/
+out/
+# build and environment
+build/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
