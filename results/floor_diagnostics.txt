@@ -1,0 +1,24 @@
+HEAP-1 validation scans 510,1010,2010 (k % 20 == 10, not held out); real ranges 1-40 m; floor step only
+window = scans within this many seconds of the scan are left out of its scene (the protocol uses 10 s)
+
+window 0.3 s: coverage 0.931, missed 0.052, median |dr| 5.99 cm, p90 54.9 cm, median dr -2.55 cm
+  incidence 0-60 deg (47% of hits): median |dr|  3.05 cm, median |dr cos i|  2.36 cm, p90 |dr cos i|  30.4 cm
+  incidence 60-80 deg (41% of hits): median |dr|  8.85 cm, median |dr cos i|  2.75 cm, p90 |dr cos i|  12.4 cm
+  incidence 80-85 deg (9% of hits): median |dr| 17.73 cm, median |dr cos i|  2.36 cm, p90 |dr cos i|  17.8 cm
+  incidence 85-90.01 deg (3% of hits): median |dr| 27.27 cm, median |dr cos i|  1.61 cm, p90 |dr cos i|  12.8 cm
+  hit surfels with planarity below 0.9 (1 - smallest / middle eigenvalue): 74%
+
+window 5 s: coverage 0.857, missed 0.106, median |dr| 7.33 cm, p90 74.5 cm, median dr -2.37 cm
+  incidence 0-60 deg (50% of hits): median |dr|  4.47 cm, median |dr cos i|  3.41 cm, p90 |dr cos i|  54.5 cm
+  incidence 60-80 deg (39% of hits): median |dr|  9.70 cm, median |dr cos i|  3.11 cm, p90 |dr cos i|  16.1 cm
+  incidence 80-85 deg (8% of hits): median |dr| 19.05 cm, median |dr cos i|  2.50 cm, p90 |dr cos i|  21.6 cm
+  incidence 85-90.01 deg (2% of hits): median |dr| 30.26 cm, median |dr cos i|  1.72 cm, p90 |dr cos i|  14.5 cm
+  hit surfels with planarity below 0.9 (1 - smallest / middle eigenvalue): 80%
+
+window 10 s: coverage 0.752, missed 0.181, median |dr| 8.85 cm, p90 116.0 cm, median dr -2.13 cm
+  incidence 0-60 deg (54% of hits): median |dr|  5.93 cm, median |dr cos i|  4.46 cm, p90 |dr cos i|  97.1 cm
+  incidence 60-80 deg (36% of hits): median |dr| 10.88 cm, median |dr cos i|  3.50 cm, p90 |dr cos i|  24.7 cm
+  incidence 80-85 deg (7% of hits): median |dr| 20.71 cm, median |dr cos i|  2.73 cm, p90 |dr cos i|  27.1 cm
+  incidence 85-90.01 deg (2% of hits): median |dr| 34.38 cm, median |dr cos i|  1.92 cm, p90 |dr cos i|  15.8 cm
+  hit surfels with planarity below 0.9 (1 - smallest / middle eigenvalue): 85%
+
