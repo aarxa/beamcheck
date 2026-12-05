@@ -22,3 +22,10 @@ window 10 s: coverage 0.752, missed 0.181, median |dr| 8.85 cm, p90 116.0 cm, me
   incidence 85-90.01 deg (2% of hits): median |dr| 34.38 cm, median |dr cos i|  1.92 cm, p90 |dr cos i|  15.8 cm
   hit surfels with planarity below 0.9 (1 - smallest / middle eigenvalue): 85%
 
+HEAP-1 validation scans 10..3010 every 100 (31 scans), 10 s window, real ranges 1-40 m, floor step, 1158536 hits
+split by the number of returns in the hit voxel (from the scans its scene was built from)
+       2-5 returns (24.3% of hits): median |dr| 17.07 cm, median |dr cos i|  5.16 cm, median dr  -8.88 cm
+      5-20 returns (32.3% of hits): median |dr| 11.87 cm, median |dr cos i|  3.90 cm, median dr  -7.10 cm
+    20-100 returns (29.5% of hits): median |dr|  7.44 cm, median |dr cos i|  2.74 cm, median dr  -3.91 cm
+   100-500 returns (12.2% of hits): median |dr|  3.69 cm, median |dr cos i|  1.60 cm, median dr  -1.45 cm
+      500+ returns ( 1.6% of hits): median |dr|  1.60 cm, median |dr cos i|  0.83 cm, median dr  -0.47 cm

@@ -64,19 +64,27 @@ Measured on validation scans (every 20th scan offset by 10, never scored), in
 - **The scene is off the surfaces.** For hits at 0 to 60 deg incidence, the scene sits 2.4 cm (median)
   from the returns along the surface normal when only the nearest scans are left out (0.3 s window). With
   the protocol's 10 s window that grows to 4.5 cm, because the scene then comes only from other passes
-  and from farther away. DLIO drift
-  between passes and sparser long-range views can both do this; the pose graph below tests the first.
+  and from farther away.
+- **It is not pose drift.** A pose graph over DLIO's trajectory (ICP between 734 pairs of 2 s slices at
+  least 4 s apart, with held-out and validation scans left out) moved the sensor by 1.3 cm median. On 31
+  validation scans it changed the floor median by +0.04 cm [-0.36, +0.45]
+  ([results/pose_refinement_check.txt](results/pose_refinement_check.txt),
+  [results/refine_poses_HEAP-1.txt](results/refine_poses_HEAP-1.txt)). DLIO's passes already agree to
+  about 1 cm, so the held-out numbers above keep DLIO's poses.
+- **Sparse voxels.** On those 31 scans, a quarter of the hits land on voxels built from 2 to 5 returns.
+  Those are off by 17 cm median and sit in front of the real surface (median dr -8.9 cm). Hits on voxels
+  with 100 or more returns are off by 1.6 to 3.7 cm.
 - **Grazing incidence.** 59% of the held-out returns hit their surfel at 60 to 90 deg. A 2 cm normal
   offset is 4 cm of range error at 60 deg and 23 cm at 85 deg.
 - **Rough surfaces.** 74 to 85% of the hit surfels are not flat (planarity below 0.9), more with longer
-  windows. Tilted squares overlap, and beams probably hit those edges early, which fits the negative
-  median dr.
+  windows.
 
 On the held-out scans, the floor's median on flat surfels (planarity at least 0.95, a post-hoc
 diagnostic, not the gate) is 3.2 cm.
 
-Next: a pose graph over the mission, with ICP loop edges between far-apart slices and held-out scans left
-out. Then surface labels, so the gate can be read on hard surfaces.
+Next: make sparsely seen geometry earn its place in the scene (stronger free-space carving, or more
+evidence before a voxel seen a few times becomes a surfel), chosen on validation scans. Then surface
+labels, so the gate can be read on hard surfaces.
 
 ## Choices made after the protocol, disclosed
 

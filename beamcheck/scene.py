@@ -69,8 +69,9 @@ def _moments(points, intensity):
     return _sum_by_key(keys(ijk), cols)
 
 
-def cache_dir(mission):
-    return gt.mission_dir(mission) / "derived" / "voxels"
+def cache_dir(mission, pose_source="dlio"):
+    """Voxel cache for one pose source (poses.SOURCES): DLIO's in derived/voxels, others beside it."""
+    return gt.mission_dir(mission) / "derived" / ("voxels" if pose_source == "dlio" else f"voxels-{pose_source}")
 
 
 def _slices(scans):
@@ -86,10 +87,10 @@ def placed_beams(sc, model, traj):
     return rot.apply(o) + pos, rot.apply(d), r
 
 
-def build_slices(mission, model=None, traj=None, progress=True):
-    """Voxel moments of every 2 s slice of a mission, cached under data/<mission>/derived/voxels."""
-    model, traj = model or xt32.calibrated(), traj or poses.dlio(mission)
-    out = cache_dir(mission)
+def build_slices(mission, pose_source="dlio", model=None, progress=True):
+    """Voxel moments of every 2 s slice of a mission, cached under data/<mission>/derived/voxels*."""
+    model, traj = model or xt32.calibrated(), poses.load(mission, pose_source)
+    out = cache_dir(mission, pose_source)
     out.mkdir(parents=True, exist_ok=True)
     scans = xt32.Scans(mission)
     table = []
@@ -113,10 +114,10 @@ def build_slices(mission, model=None, traj=None, progress=True):
     return table
 
 
-def build_passes(mission, model=None, traj=None, batch=40, progress=True):
+def build_passes(mission, pose_source="dlio", model=None, batch=40, progress=True):
     """Per slice, how many of its beams went clean through each voxel of the all-scans surfel scene."""
-    model, traj = model or xt32.calibrated(), traj or poses.dlio(mission)
-    out = cache_dir(mission)
+    model, traj = model or xt32.calibrated(), poses.load(mission, pose_source)
+    out = cache_dir(mission, pose_source)
     tmp = out / "tmp"
     tmp.mkdir(exist_ok=True)
     n_slices = len(json.loads((out / "slices.json").read_text()))
@@ -176,8 +177,8 @@ def _merge(parts, pass_parts=()):
 class Mission:
     """All of a mission's voxel slices (and pass counts, if built), ready to build leave-out scenes."""
 
-    def __init__(self, mission):
-        d = cache_dir(mission)
+    def __init__(self, mission, pose_source="dlio"):
+        d = cache_dir(mission, pose_source)
         self.table = json.loads((d / "slices.json").read_text())
         n = len(self.table)
         self.slices = [_load_slice(d, s) for s in range(n)]

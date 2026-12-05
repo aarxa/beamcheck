@@ -22,6 +22,7 @@ from beamcheck import grandtour as gt, poses, scene, simulate, xt32
 ap = argparse.ArgumentParser(description=__doc__)
 ap.add_argument("--mission", default="HEAP-1")
 ap.add_argument("--scans", default="held-out", help="held-out, validation, or a comma list of scan indices")
+ap.add_argument("--poses", default="dlio", choices=poses.SOURCES, help="trajectory (and scene cache) to use")
 ap.add_argument("--window", type=float, default=scene.EXCLUDE_S, help="leave out scans within this many seconds")
 ap.add_argument("--radius", type=float, default=xt32.RANGE_MAX, help="scene crop radius around the sensor (m)")
 ap.add_argument("--max-pass-ratio", type=float, default=scene.MAX_PASS_RATIO)
@@ -37,18 +38,19 @@ if args.scans == "held-out":
 elif args.scans == "validation":
     todo = [k for k in range(len(S)) if k % 20 == 10]
 else:
-    todo = [int(k) for k in args.scans.split(",")]
+    todo = [int(k) for k in args.scans.split(",") if k.strip()]
 if args.limit:
     todo = todo[:args.limit]
 name = args.scans if args.scans in ("held-out", "validation") else "custom"
-out = Path(args.out) if args.out else ROOT / "out" / args.mission / f"{name}-{args.window:g}s"
+tag = f"{name}-{args.window:g}s" + ("" if args.poses == "dlio" else f"-{args.poses}")
+out = Path(args.out) if args.out else ROOT / "out" / args.mission / tag
 out.mkdir(parents=True, exist_ok=True)
 
-traj = poses.dlio(M)
+traj = poses.load(M, args.poses)
 cal = xt32.calibrated()
-mis = scene.Mission(M)
+mis = scene.Mission(M, args.poses)
 if not mis.has_passes:
-    sys.exit("no pass counts: run scripts/build_scene_cache.py first")
+    sys.exit(f"no pass counts: run scripts/build_scene_cache.py --poses {args.poses} first")
 odo_t = gt.array(M, "dlio_map_odometry", "timestamp").all()
 turn = np.degrees(np.linalg.norm(gt.array(M, "dlio_map_odometry", "twist_ang").all(), axis=1))
 speed = np.linalg.norm(gt.array(M, "dlio_map_odometry", "twist_lin").all(), axis=1)

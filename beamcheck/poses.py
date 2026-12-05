@@ -50,6 +50,19 @@ class Static:
         return Rotation.from_quat(np.tile(self.rot.as_quat().reshape(1, 4), (n, 1))), np.tile(self.pos, (n, 1))
 
 
+SOURCES = ("dlio", "refined")
+
+
+def load(mission, source="dlio"):
+    """'dlio': DLIO's per-scan odometry. 'refined': the same after scripts/refine_poses.py."""
+    if source == "dlio":
+        return dlio(mission)
+    if source == "refined":
+        z = np.load(gt.mission_dir(mission) / "derived" / "poses_refined.npz")
+        return Trajectory(z["t"], Rotation.from_quat(z["quat"]), z["pos"])
+    raise ValueError(f"unknown pose source {source!r}; one of {SOURCES}")
+
+
 def dlio(mission, rate="odometry"):
     """DLIO trajectory of the Hesai frame: the per-scan odometry (default) or the 100 Hz dlio_tf (rate='tf')."""
     if rate == "odometry":

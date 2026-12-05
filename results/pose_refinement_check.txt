@@ -1,0 +1,13 @@
+floor, real returns at 1-40 m, 31 scans in both folders; paired bootstrap over scans (2000)
+  a = out/HEAP-1/val31-dlio
+  b = out/HEAP-1/val31-refined
+
+                                        a        b   change b - a [95%]
+  median |dr| (cm)                   9.89     9.93   +0.04 cm [-0.36, +0.45] 
+  p90 |dr| (cm)                     61.03    62.01   +0.97 cm [-2.29, +5.21] 
+  median dr (cm)                    -5.14    -4.94   +0.20 cm [-0.27, +0.64] 
+  missed (%)                         7.17     7.13   -0.04 pt [-0.15, +0.07] 
+  coverage (%)                      90.36    90.02   -0.34 pt [-1.11, +0.15] 
+  |dr cos i|, inc 0-60 (cm)          3.92     3.78   -0.13 cm [-0.29, +0.01] 
+  |dr cos i|, inc 60-80 (cm)         3.69     3.72   +0.03 cm [-0.13, +0.19] 
+  |dr cos i|, inc 80-90.01 (cm)      2.34     2.23   -0.11 cm [-0.24, +0.01] 

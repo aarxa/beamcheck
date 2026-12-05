@@ -1,0 +1,5 @@
+HEAP-1: 152 slices of 2 s; held-out and validation scans left out of every cloud
+loop edges: 734 kept of 1068 tried (ICP between slices >= 4 s apart, centres within 10 m); slice gap median 22 s, max 302 s
+ICP median point-to-plane residual of kept edges: median 1.10 cm
+edge Mahalanobis residual after solving: median 0.90, 90th pct 2.89; edges down-weighted below 0.5: 68
+slice corrections: rotation median 0.040 deg, max 0.364 deg; sensor moved median 1.3 cm, max 4.1 cm
