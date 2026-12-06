@@ -116,6 +116,20 @@ What has been tried:
   9.9 to 5.6 cm (-4.3 cm [-4.9, -3.7]), at 0.2 points more missed returns
   ([results/scene_snap_check.txt](results/scene_snap_check.txt)). Also dropping such voxels gained
   another 0.4 cm of median but made the 90th percentile and the missed rate worse, so it was not kept.
+- **A different ground model: not enough.** On 8 validation scans, the floor's beam stops in the voxel
+  that holds the real return for only 7% of gravel and dirt hits. Half stop two or more voxels away,
+  mostly early, and those are off by 17 cm median
+  ([results/ground_geometry_check.txt](results/ground_geometry_check.txt)). Five changes were tried:
+  - snapping only sparse voxels;
+  - letting dense voxels face their own plane;
+  - smaller surfels (5 or 6 cm instead of 7.5);
+  - a continuous triangle mesh over the ground;
+  - the same mesh with each voxel's own height.
+
+  None lowered the hard-surface median by more than 0.3 cm (6.9 to 6.6 cm), and every one that
+  lowered it raised the missed rate by 2 to 5 points. None was kept. Even if every beam stopped on its
+  own voxel's plane, gravel would sit at 2.6 cm: its returns scatter 0.8 cm around that plane, and the
+  grazing angle nearly triples that.
 
 What is left:
 
@@ -137,9 +151,9 @@ What is left:
 On the held-out scans, the floor's median on flat surfels (planarity at least 0.95, a post-hoc
 diagnostic, not the gate) is 1.6 cm [1.3, 1.9].
 
-Next: a finer model of the ground, which is most of the gated set, chosen on validation scans. The stop
-line is not moved: while the floor on hard surfaces is above 2 cm, the sensor-effect steps stay
-unclaimed.
+With the scene models tried so far, HEAP-1's floor stays above the stop line, because most of its hard
+surface is gravel seen at grazing angles. The stop line is not moved, so HEAP-1 supports no claims about
+sensor effects. The protocol's second mission, LEICA-1, has not been run yet.
 
 ## Choices made after the protocol, disclosed
 

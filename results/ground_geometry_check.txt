@@ -1,0 +1,44 @@
+HEAP-1 validation scans 210, 510, 810, 1110, 1410, 1710, 2010, 2310 (k % 20 == 10, never scored), 10 s window, floor step, labelled real returns at 1-40 m
+
+part 1: where the floor's beam stops, and the error if it stopped on its own voxel's geometry
+gravel/dirt: 53247 hits, floor median |dr| 7.37 cm, median dr -2.75 cm; the real return's voxel is in the scene for 73.5%
+  stopped in the real return's voxel     6.9% of hits, median |dr|   1.65 cm, median dr  +0.35 cm
+  stopped in a neighbouring voxel       41.1% of hits, median |dr|   3.51 cm, median dr  -2.23 cm
+  stopped 2 or more voxels away         52.0% of hits, median |dr|  16.98 cm, median dr  -7.13 cm
+  oracle, stopped on its own voxel (voxel in the scene): neighbourhood plane 4.23 cm, own mean with neighbourhood normal 2.74 cm
+  oracle, voxels with 5+ returns (65% of hits): own plane 2.58 cm, neighbourhood plane 4.00 cm
+  returns' scatter about their own voxel's plane (sqrt of the smallest eigenvalue): median 0.83 cm; median 1 / cos(incidence) 2.86
+pavement: 2747 hits, floor median |dr| 8.06 cm, median dr +3.69 cm; the real return's voxel is in the scene for 51.3%
+  stopped in the real return's voxel    12.2% of hits, median |dr|   1.44 cm, median dr  -0.21 cm
+  stopped in a neighbouring voxel       36.0% of hits, median |dr|   3.21 cm, median dr  +0.28 cm
+  stopped 2 or more voxels away         51.8% of hits, median |dr|  34.17 cm, median dr +21.51 cm
+  oracle, stopped on its own voxel (voxel in the scene): neighbourhood plane 3.43 cm, own mean with neighbourhood normal 3.22 cm
+  oracle, voxels with 5+ returns (31% of hits): own plane 2.23 cm, neighbourhood plane 2.88 cm
+  returns' scatter about their own voxel's plane (sqrt of the smallest eigenvalue): median 0.44 cm; median 1 / cos(incidence) 6.83
+building wall: 5507 hits, floor median |dr| 2.00 cm, median dr +0.40 cm; the real return's voxel is in the scene for 70.0%
+  stopped in the real return's voxel    20.0% of hits, median |dr|   1.13 cm, median dr  +0.34 cm
+  stopped in a neighbouring voxel       52.7% of hits, median |dr|   1.36 cm, median dr  +0.03 cm
+  stopped 2 or more voxels away         27.3% of hits, median |dr| 224.77 cm, median dr +69.76 cm
+  oracle, stopped on its own voxel (voxel in the scene): neighbourhood plane 1.31 cm, own mean with neighbourhood normal 0.89 cm
+  oracle, voxels with 5+ returns (57% of hits): own plane 1.11 cm, neighbourhood plane 1.28 cm
+  returns' scatter about their own voxel's plane (sqrt of the smallest eigenvalue): median 0.84 cm; median 1 / cos(incidence) 1.12
+grass: 54810 hits, floor median |dr| 9.14 cm, median dr -4.99 cm; the real return's voxel is in the scene for 83.1%
+  stopped in the real return's voxel     3.6% of hits, median |dr|   1.84 cm, median dr  +0.40 cm
+  stopped in a neighbouring voxel       37.0% of hits, median |dr|   3.96 cm, median dr  -2.50 cm
+  stopped 2 or more voxels away         59.4% of hits, median |dr|  14.43 cm, median dr  -9.41 cm
+  oracle, stopped on its own voxel (voxel in the scene): neighbourhood plane 6.33 cm, own mean with neighbourhood normal 3.71 cm
+  oracle, voxels with 5+ returns (76% of hits): own plane 3.01 cm, neighbourhood plane 6.05 cm
+  returns' scatter about their own voxel's plane (sqrt of the smallest eigenvalue): median 0.95 cm; median 1 / cos(incidence) 3.59
+
+part 2: floor median |dr| (cm) under other scene models, the same returns
+  scene                         all    p90  missed   hard  gravel   wall pavement  grass  median dr hard
+  current scene                7.39   72.2    9.7%   6.92    7.37   2.00     8.06   9.14           -1.92
+  snap<5                       9.83   66.9    9.7%   8.83    9.48   2.25     7.94  13.36           -4.19
+  snap<10                      9.12   66.8    9.8%   8.22    8.84   2.13     7.97  12.15           -3.52
+  snap<20                      8.40   67.7    9.8%   7.66    8.19   2.07     8.13  10.90           -2.96
+  snap<10, own>=10            10.30   65.5    9.7%   8.99    9.73   2.24     8.11  14.50           -4.71
+  snap<20, own>=20             9.14   64.3    9.7%   8.11    8.76   2.11     8.01  12.27           -3.72
+  side 5                       7.16   84.3   14.6%   6.62    7.03   1.91     8.18   8.65           -1.12
+  side 6                       7.21   76.8   11.8%   6.70    7.12   1.93     8.00   8.84           -1.48
+  ground mesh                  6.81   80.2   11.9%   6.59    7.03   2.00     8.73   7.93           -0.84
+  ground mesh, own heights     7.08   85.2   11.8%   7.18    7.75   2.00     9.80   8.20           +0.63

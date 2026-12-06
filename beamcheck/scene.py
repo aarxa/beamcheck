@@ -35,6 +35,8 @@ MAX_PASS_RATIO = 1.0
 SURFEL_SIDE = 1.5 * VOXEL
 SNAP = True                        # see surfels(); chosen on validation scans (results/scene_snap_check.txt)
 FRINGE = None
+SNAP_BELOW = None                  # tested, not kept: results/ground_geometry_check.txt
+OWN_PLANE_FROM = None              # tested, not kept: results/ground_geometry_check.txt
 PASS_GAP, PASS_OFF_PLANE = 0.15, 0.10     # carve_cpu --gap, --off-plane (m)
 
 _OFF = 1 << 20
@@ -193,14 +195,22 @@ class Mission:
     def excluded(self, t, window=EXCLUDE_S):
         return [s["slice"] for s in self.table if s["t1"] > t - window and s["t0"] < t + window]
 
-    def voxels_without(self, t, window=EXCLUDE_S):
-        """Moments and passes of the whole mission minus every slice overlapping [t - window, t + window]."""
+    def voxels_without(self, t, window=EXCLUDE_S, centre=None, radius=None):
+        """Moments and passes of the whole mission minus every slice overlapping [t - window, t + window].
+
+        With centre and radius, only voxels within `radius` (horizontally) of `centre`, cropped before anything
+        is copied (the same voxels as crop() afterwards, with less memory)."""
         ex = self.excluded(t, window)
-        v = Voxels(self.all.keys, self.all.m.copy(), self.all.p.copy())
+        if centre is None:
+            v = Voxels(self.all.keys, self.all.m.copy(), self.all.p.copy())
+        else:
+            v = crop(self.all, centre, radius)
         if ex:
             parts = [_load_slice(self.dir, s) for s in ex]
             mk, mm = _sum_by_key(np.concatenate([q[0] for q in parts]), np.concatenate([q[1] for q in parts]))
-            v.m[np.searchsorted(v.keys, mk)] -= mm
+            j = np.minimum(np.searchsorted(v.keys, mk), len(v.keys) - 1)
+            ok = v.keys[j] == mk
+            v.m[j[ok]] -= mm[ok]
             if self.has_passes:
                 parts = [_load_slice(self.dir, s, passes=True) for s in ex]
                 pk, pp = _sum_by_key(np.concatenate([q[0] for q in parts]), np.concatenate([q[1] for q in parts]))
@@ -247,10 +257,14 @@ class Surfels:
     offset: np.ndarray       # distance of its centre from the neighbourhood's plane, m
 
 
-def surfels(v, carve=True, max_pass_ratio=MAX_PASS_RATIO, min_points=MIN_POINTS, snap=SNAP, fringe=FRINGE):
+def surfels(v, carve=True, max_pass_ratio=MAX_PASS_RATIO, min_points=MIN_POINTS, snap=SNAP, fringe=FRINGE,
+            snap_below=SNAP_BELOW, own_plane_from=OWN_PLANE_FROM):
     """Surfels for the voxels in v that hold enough returns (and, with carve, are not mostly free space).
 
     snap: move each surfel's centre onto the plane fitted to its 3 x 3 x 3 neighbourhood.
+    snap_below: only snap voxels holding fewer returns than this (None: all).
+    own_plane_from: voxels holding at least this many returns face the plane fitted to their own returns and
+    sit on their own mean, instead of the neighbourhood's (None: never).
     fringe: (share, offset) or None. Drop a voxel holding less than `share` of its neighbourhood's returns
     whose centre sits more than `offset` metres off the neighbourhood's plane: the thin layer of stray
     returns in front of and behind a well-seen surface.
@@ -286,7 +300,13 @@ def surfels(v, carve=True, max_pass_ratio=MAX_PASS_RATIO, min_points=MIN_POINTS,
     if fringe is not None:
         ok &= ~((n < fringe[0] * N) & (offset > fringe[1]))
     if snap:
-        centre = centre - signed[:, None] * normal
+        move = np.ones(len(n), bool) if snap_below is None else n < snap_below
+        centre = centre - (signed * move)[:, None] * normal
+    if own_plane_from is not None:
+        own = n >= own_plane_from
+        c_own = s1[own] / n[own, None]
+        _, ev_own = np.linalg.eigh(s2[own] / n[own, None, None] - np.einsum("ni,nj->nij", c_own, c_own))
+        centre[own], normal[own] = c_own, ev_own[:, :, 0]
     return Surfels(v.keys[ok], centre[ok], normal[ok], n[ok], v.p[ok], (v.m[:, 10] / n)[ok],
                    planarity[ok], N[ok], offset[ok])
 
