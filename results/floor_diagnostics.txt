@@ -1,3 +1,4 @@
+scene v1 (surfels not snapped onto their neighbourhood plane)
 HEAP-1 validation scans 510,1010,2010 (k % 20 == 10, not held out); real ranges 1-40 m; floor step only
 window = scans within this many seconds of the scan are left out of its scene (the protocol uses 10 s)
 
@@ -22,10 +23,37 @@ window 10 s: coverage 0.752, missed 0.181, median |dr| 8.85 cm, p90 116.0 cm, me
   incidence 85-90.01 deg (2% of hits): median |dr| 34.38 cm, median |dr cos i|  1.92 cm, p90 |dr cos i|  15.8 cm
   hit surfels with planarity below 0.9 (1 - smallest / middle eigenvalue): 85%
 
-HEAP-1 validation scans 10..3010 every 100 (31 scans), 10 s window, real ranges 1-40 m, floor step, 1158536 hits
-split by the number of returns in the hit voxel (from the scans its scene was built from)
-       2-5 returns (24.3% of hits): median |dr| 17.07 cm, median |dr cos i|  5.16 cm, median dr  -8.88 cm
-      5-20 returns (32.3% of hits): median |dr| 11.87 cm, median |dr cos i|  3.90 cm, median dr  -7.10 cm
-    20-100 returns (29.5% of hits): median |dr|  7.44 cm, median |dr cos i|  2.74 cm, median dr  -3.91 cm
-   100-500 returns (12.2% of hits): median |dr|  3.69 cm, median |dr cos i|  1.60 cm, median dr  -1.45 cm
+scene v1 (no snap): HEAP-1 validation scans 10..3010 every 100 (31 scans), 10 s window, real ranges 1-40 m, floor step, 1158536 hits; median |dr| 9.89 cm, 29.1% of hits more than 20 cm off, median 1 / cos(incidence) 2.48
+  by the number of returns in the hit voxel (from the scans its scene was built from):
+       2-4 returns (24.3% of hits): median |dr| 17.07 cm, median |dr cos i|  5.16 cm, median dr  -8.88 cm
+      5-19 returns (32.3% of hits): median |dr| 11.87 cm, median |dr cos i|  3.90 cm, median dr  -7.10 cm
+     20-99 returns (29.5% of hits): median |dr|  7.44 cm, median |dr cos i|  2.74 cm, median dr  -3.91 cm
+   100-499 returns (12.2% of hits): median |dr|  3.69 cm, median |dr cos i|  1.60 cm, median dr  -1.45 cm
       500+ returns ( 1.6% of hits): median |dr|  1.60 cm, median |dr cos i|  0.83 cm, median dr  -0.47 cm
+  by incidence on the hit surfel:
+  0-60 deg (40.4% of hits): median |dr|  5.24 cm, median |dr cos i|  3.92 cm, median dr  -2.47 cm
+  60-80 deg (45.1% of hits): median |dr| 12.07 cm, median |dr cos i|  3.69 cm, median dr  -8.76 cm
+  80-90.01 deg (14.5% of hits): median |dr| 21.33 cm, median |dr cos i|  2.34 cm, median dr -12.41 cm
+
+current scene (snapped): HEAP-1 validation scans 10..3010 every 100 (31 scans), 10 s window, real ranges 1-40 m, floor step, 1155541 hits; median |dr| 5.57 cm, 21.4% of hits more than 20 cm off, median 1 / cos(incidence) 2.42
+  by the number of returns in the hit voxel (from the scans its scene was built from):
+       2-4 returns (23.8% of hits): median |dr|  9.14 cm, median |dr cos i|  2.71 cm, median dr  -1.83 cm
+      5-19 returns (32.2% of hits): median |dr|  6.15 cm, median |dr cos i|  2.02 cm, median dr  -1.39 cm
+     20-99 returns (30.1% of hits): median |dr|  4.82 cm, median |dr cos i|  1.81 cm, median dr  -0.85 cm
+   100-499 returns (12.1% of hits): median |dr|  2.90 cm, median |dr cos i|  1.28 cm, median dr  -0.35 cm
+      500+ returns ( 1.8% of hits): median |dr|  1.51 cm, median |dr cos i|  0.77 cm, median dr  +0.02 cm
+  by incidence on the hit surfel:
+  0-60 deg (41.4% of hits): median |dr|  3.16 cm, median |dr cos i|  2.30 cm, median dr  -0.45 cm
+  60-80 deg (45.4% of hits): median |dr|  6.32 cm, median |dr cos i|  1.93 cm, median dr  -2.33 cm
+  80-90.01 deg (13.2% of hits): median |dr| 11.48 cm, median |dr cos i|  1.29 cm, median dr  -0.05 cm
+
+scene v1 (no snap), HEAP-1 validation scans 510, 1010, 1510, 2010, 2510, 10 s window, 1-40 m, floor: 178568 hits, 44.9% more than 5 cm in front of the real return, 22.1% within 3 cm
+                                                    within 3 cm  > 5 cm in front
+  returns in the hit voxel (median)                      27.000            8.000
+  its share of the neighbourhood's returns (median)        0.071            0.037
+  its centre off the neighbourhood plane (median, cm)        0.995            2.459
+  hits on voxels with 2-4 returns, by how far the voxel's centre is off its neighbourhood plane:
+    0-1 cm (27.8% of them): 35.5% more than 5 cm in front, 17.3% within 3 cm
+    1-2 cm (16.9% of them): 42.2% more than 5 cm in front, 17.4% within 3 cm
+    2-4 cm (34.4% of them): 59.1% more than 5 cm in front,  7.9% within 3 cm
+    4-100 cm (20.8% of them): 80.9% more than 5 cm in front,  1.5% within 3 cm

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Floor on the same validation scans under two pose sources, with a paired bootstrap over scans.
+"""Floor on the same validation scans in two runs (pose sources, scene settings), paired bootstrap over scans.
 
-  compare_poses.py out/HEAP-1/val31-dlio out/HEAP-1/val31-refined [--write results/...]
+  compare_floor.py out/HEAP-1/val31-dlio out/HEAP-1/val31-refined [--write results/...]
 
 Reports, for real returns at 1-40 m: floor median |dr| and 90th percentile, median dr, missed returns,
 coverage, and the median offset along the hit surfel's normal |dr cos i| by incidence. The change between

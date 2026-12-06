@@ -26,6 +26,10 @@ ap.add_argument("--poses", default="dlio", choices=poses.SOURCES, help="trajecto
 ap.add_argument("--window", type=float, default=scene.EXCLUDE_S, help="leave out scans within this many seconds")
 ap.add_argument("--radius", type=float, default=xt32.RANGE_MAX, help="scene crop radius around the sensor (m)")
 ap.add_argument("--max-pass-ratio", type=float, default=scene.MAX_PASS_RATIO)
+ap.add_argument("--snap", action=argparse.BooleanOptionalAction, default=scene.SNAP,
+                help="move surfels onto their neighbourhood's plane")
+ap.add_argument("--fringe", type=float, nargs=2, default=scene.FRINGE, metavar=("SHARE", "OFFSET"),
+                help="drop voxels with less than SHARE of their neighbourhood's returns, OFFSET m off its plane")
 ap.add_argument("--side", type=float, default=scene.SURFEL_SIDE, help="surfel square side (m)")
 ap.add_argument("--limit", type=int, default=0, help="only the first N scans of the set")
 ap.add_argument("--out", default=None)
@@ -46,6 +50,9 @@ tag = f"{name}-{args.window:g}s" + ("" if args.poses == "dlio" else f"-{args.pos
 out = Path(args.out) if args.out else ROOT / "out" / args.mission / tag
 out.mkdir(parents=True, exist_ok=True)
 
+todo = [k for k in todo if not (out / f"scan_{k:04d}.npz").exists()]
+if not todo:
+    sys.exit(0)
 traj = poses.load(M, args.poses)
 cal = xt32.calibrated()
 mis = scene.Mission(M, args.poses)
@@ -64,7 +71,7 @@ for k in todo:
     grid = xt32.real_grid(sc, cal)
     _, p0 = traj.at([sc.stamp])
     v = scene.crop(mis.voxels_without(sc.stamp, args.window), p0[0], args.radius)
-    surf = scene.surfels(v, max_pass_ratio=args.max_pass_ratio)
+    surf = scene.surfels(v, max_pass_ratio=args.max_pass_ratio, snap=args.snap, fringe=args.fringe)
     sim = simulate.simulate(sc, grid, surf, p0[0], traj, cal, side=args.side)
     cov = simulate.coverage(sc, grid, surf, traj, cal)
     j = min(np.searchsorted(odo_t, sc.stamp), len(odo_t) - 1)

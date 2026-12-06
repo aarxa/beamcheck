@@ -1,0 +1,28 @@
+floor, real returns at 1-40 m, 31 scans in both folders; paired bootstrap over scans (2000)
+  a = out/HEAP-1/val31-dlio (scene v1: no snap)
+  b = out/HEAP-1/val31-snap (snap onto the neighbourhood plane)
+
+                                        a        b   change b - a [95%]
+  median |dr| (cm)                   9.89     5.57   -4.33 cm [-4.87, -3.73]*
+  p90 |dr| (cm)                     61.03    60.04   -1.00 cm [-4.01, +1.52] 
+  median dr (cm)                    -5.14    -1.03   +4.11 cm [+3.50, +4.75]*
+  missed (%)                         7.17     7.41   +0.24 pt [+0.11, +0.37]*
+  coverage (%)                      90.36    89.71   -0.65 pt [-0.92, -0.45]*
+  |dr cos i|, inc 0-60 (cm)          3.92     2.30   -1.62 cm [-1.75, -1.47]*
+  |dr cos i|, inc 60-80 (cm)         3.69     1.93   -1.76 cm [-1.91, -1.59]*
+  |dr cos i|, inc 80-90.01 (cm)      2.34     1.29   -1.05 cm [-1.21, -0.87]*
+
+and the fringe drop on top (not adopted: p90 and missed get worse)
+floor, real returns at 1-40 m, 31 scans in both folders; paired bootstrap over scans (2000)
+  a = out/HEAP-1/val31-snap
+  b = out/HEAP-1/val31-snap-fringe (snap + drop voxels under 5% of their neighbourhood and over 2 cm off its plane)
+
+                                        a        b   change b - a [95%]
+  median |dr| (cm)                   5.57     5.18   -0.38 cm [-0.47, -0.29]*
+  p90 |dr| (cm)                     60.04    61.82   +1.78 cm [+1.26, +2.47]*
+  median dr (cm)                    -1.03    -0.63   +0.40 cm [+0.33, +0.49]*
+  missed (%)                         7.41     7.56   +0.15 pt [+0.13, +0.17]*
+  coverage (%)                      89.71    89.61   -0.10 pt [-0.15, -0.07]*
+  |dr cos i|, inc 0-60 (cm)          2.30     2.21   -0.09 cm [-0.13, -0.06]*
+  |dr cos i|, inc 60-80 (cm)         1.93     1.88   -0.06 cm [-0.09, -0.02]*
+  |dr cos i|, inc 80-90.01 (cm)      1.29     1.27   -0.02 cm [-0.05, +0.02] 

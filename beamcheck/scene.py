@@ -12,8 +12,9 @@ return, with their return off its plane; native/src/carve_cpu.cpp). Pass counts 
 held-out scene only uses passes from the slices it is allowed to use.
 
 A voxel becomes a surfel when it holds at least MIN_POINTS returns and no more passes than MAX_PASS_RATIO
-times its returns: centred on the returns' mean, facing the normal of the plane fitted to the returns in the
-3 x 3 x 3 voxels around it, SURFEL_SIDE wide.
+times its returns: facing the normal of the plane fitted to the returns in the 3 x 3 x 3 voxels around it,
+centred on its own returns' mean moved onto that plane (SNAP), SURFEL_SIDE wide. Without the snap, voxels
+holding a few stray returns sit a few centimetres in front of well-seen surfaces and beams stop on them early.
 """
 import json
 import shutil
@@ -32,6 +33,8 @@ MIN_POINTS = 2
 MIN_NEIGHBOURHOOD = 6
 MAX_PASS_RATIO = 1.0
 SURFEL_SIDE = 1.5 * VOXEL
+SNAP = True                        # see surfels(); chosen on validation scans (results/scene_snap_check.txt)
+FRINGE = None
 PASS_GAP, PASS_OFF_PLANE = 0.15, 0.10     # carve_cpu --gap, --off-plane (m)
 
 _OFF = 1 << 20
@@ -175,16 +178,17 @@ def _merge(parts, pass_parts=()):
 
 
 class Mission:
-    """All of a mission's voxel slices (and pass counts, if built), ready to build leave-out scenes."""
+    """A mission's voxel totals (and pass counts, if built), ready to build leave-out scenes.
+
+    Only the totals stay in memory; the few slices a scene leaves out are read from the cache when needed."""
 
     def __init__(self, mission, pose_source="dlio"):
-        d = cache_dir(mission, pose_source)
+        self.dir = d = cache_dir(mission, pose_source)
         self.table = json.loads((d / "slices.json").read_text())
         n = len(self.table)
-        self.slices = [_load_slice(d, s) for s in range(n)]
         self.has_passes = all((d / f"pass_{s:04d}.npz").exists() for s in range(n))
-        self.passes = [_load_slice(d, s, passes=True) for s in range(n)] if self.has_passes else []
-        self.all = _merge(self.slices, self.passes)
+        self.all = _merge([_load_slice(d, s) for s in range(n)],
+                          [_load_slice(d, s, passes=True) for s in range(n)] if self.has_passes else ())
 
     def excluded(self, t, window=EXCLUDE_S):
         return [s["slice"] for s in self.table if s["t1"] > t - window and s["t0"] < t + window]
@@ -194,12 +198,12 @@ class Mission:
         ex = self.excluded(t, window)
         v = Voxels(self.all.keys, self.all.m.copy(), self.all.p.copy())
         if ex:
-            mk, mm = _sum_by_key(np.concatenate([self.slices[s][0] for s in ex]),
-                                 np.concatenate([self.slices[s][1] for s in ex]))
+            parts = [_load_slice(self.dir, s) for s in ex]
+            mk, mm = _sum_by_key(np.concatenate([q[0] for q in parts]), np.concatenate([q[1] for q in parts]))
             v.m[np.searchsorted(v.keys, mk)] -= mm
             if self.has_passes:
-                pk, pp = _sum_by_key(np.concatenate([self.passes[s][0] for s in ex]),
-                                     np.concatenate([self.passes[s][1] for s in ex]))
+                parts = [_load_slice(self.dir, s, passes=True) for s in ex]
+                pk, pp = _sum_by_key(np.concatenate([q[0] for q in parts]), np.concatenate([q[1] for q in parts]))
                 j = np.searchsorted(v.keys, pk)
                 j[j >= len(v.keys)] = 0
                 ok = v.keys[j] == pk
@@ -239,10 +243,18 @@ class Surfels:
     passes: np.ndarray       # beams that went clean through it
     intensity: np.ndarray    # mean reflectivity (0..255)
     planarity: np.ndarray    # 1 - smallest / middle eigenvalue of the neighbourhood
+    neighbourhood: np.ndarray  # returns in the 3 x 3 x 3 voxels around it (itself included)
+    offset: np.ndarray       # distance of its centre from the neighbourhood's plane, m
 
 
-def surfels(v, carve=True, max_pass_ratio=MAX_PASS_RATIO, min_points=MIN_POINTS):
-    """Surfels for the voxels in v that hold enough returns (and, with carve, are not mostly free space)."""
+def surfels(v, carve=True, max_pass_ratio=MAX_PASS_RATIO, min_points=MIN_POINTS, snap=SNAP, fringe=FRINGE):
+    """Surfels for the voxels in v that hold enough returns (and, with carve, are not mostly free space).
+
+    snap: move each surfel's centre onto the plane fitted to its 3 x 3 x 3 neighbourhood.
+    fringe: (share, offset) or None. Drop a voxel holding less than `share` of its neighbourhood's returns
+    whose centre sits more than `offset` metres off the neighbourhood's plane: the thin layer of stray
+    returns in front of and behind a well-seen surface.
+    """
     keep = v.m[:, 0] >= min_points
     if carve:
         keep &= v.p <= max_pass_ratio * v.m[:, 0]
@@ -267,8 +279,16 @@ def surfels(v, carve=True, max_pass_ratio=MAX_PASS_RATIO, min_points=MIN_POINTS)
     ev, evec = np.linalg.eigh(cov)
     ok = N >= MIN_NEIGHBOURHOOD
     planarity = 1 - ev[:, 0] / np.maximum(ev[:, 1], 1e-12)
-    return Surfels(v.keys[ok], (s1 / n[:, None])[ok], evec[ok, :, 0], n[ok], v.p[ok], (v.m[:, 10] / n)[ok],
-                   planarity[ok])
+    centre = s1 / n[:, None]
+    normal = evec[:, :, 0]
+    signed = np.einsum("ni,ni->n", centre - mu, normal)
+    offset = np.abs(signed)
+    if fringe is not None:
+        ok &= ~((n < fringe[0] * N) & (offset > fringe[1]))
+    if snap:
+        centre = centre - signed[:, None] * normal
+    return Surfels(v.keys[ok], centre[ok], normal[ok], n[ok], v.p[ok], (v.m[:, 10] / n)[ok],
+                   planarity[ok], N[ok], offset[ok])
 
 
 def triangles(centre, normal, side=SURFEL_SIDE):
