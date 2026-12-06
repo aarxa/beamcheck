@@ -4,8 +4,10 @@
 Pooled over all scans in the folder, with 95% intervals from 2000 bootstrap resamples of whole scans, broken
 down by range, incidence and ring, plus the change from each step to the next with its own interval.
 
-Week 1 has no surface labels yet, so nothing here is the gated number (hard surfaces). "All surfaces, 1-40 m"
-is the closest stand-in and is labelled as such.
+Surface classes come from scripts/label_surfaces.py (out/<mission>/labels by default). The protocol's gated set
+is hard surfaces (pavement, gravel/dirt, building wall) at 1-40 m. Labels belong to real returns, so the surface
+breakdowns have no phantom rate (a phantom cell has no real return to label). Returns no camera saw cleanly
+are reported as "unlabelled".
 """
 import argparse
 import sys
@@ -16,6 +18,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from beamcheck.labels import CLASSES, HARD
 from beamcheck.simulate import STEPS
 
 RANGE_BINS = [(0.7, 5), (5, 15), (15, 40), (40, 1e9)]
@@ -70,10 +73,20 @@ class Tally:
                     n=w @ self.abs.sum(1))
 
 
-def subsets(real, sim, inc, ring, covered, planarity):
+HARD_NAME = f"hard surfaces ({', '.join(HARD)}), 1-40 m"
+
+
+def subsets(real, sim, inc, ring, covered, planarity, cls=None):
     """Cell masks for each breakdown: (name, mask for both-hit/missed by real range, mask for phantoms by sim range)."""
     near = (real >= 1) & (real < 40)
-    out = [("all surfaces, 1-40 m", near, (sim >= 1) & (sim < 40)),
+    out = [("all surfaces, 1-40 m", near, (sim >= 1) & (sim < 40))]
+    if cls is not None:
+        none = np.zeros_like(near)
+        out.append((HARD_NAME, near & np.isin(cls, [CLASSES.index(c) for c in HARD]), none))
+        for i, c in enumerate(CLASSES):
+            out.append((f"surface: {c}, 1-40 m", near & (cls == i), none))
+        out.append(("surface: unlabelled, 1-40 m", near & (cls < 0), none))
+    out += [
            # diagnostics, not protocol breakdowns: returns with scene geometry near them, and flat hit surfels
            ("diagnostic: real returns with a surfel within 10 cm, 1-40 m", near & covered, np.zeros_like(near)),
            ("diagnostic: hit surfel planarity >= 0.95, 1-40 m", near & (planarity >= 0.95), near & (planarity >= 0.95)),
@@ -95,8 +108,11 @@ def main():
     ap.add_argument("folder", help="out/<mission>/<set>-<window>s")
     ap.add_argument("--write", default=None, help="also write the report to this file")
     ap.add_argument("--min-coverage", type=float, default=0.0, help="only scans with at least this coverage")
+    ap.add_argument("--labels", default=None, help="surface labels folder (default: <folder>/../labels if present)")
     args = ap.parse_args()
     files = sorted(Path(args.folder).glob("scan_*.npz"))
+    labels = Path(args.labels) if args.labels else Path(args.folder).parent / "labels"
+    labels = labels if labels.is_dir() else None
     if not files:
         sys.exit("no scans")
 
@@ -113,11 +129,15 @@ def main():
         kept.append(f)
         cover.append(c)
         meta.append((int(f.stem.split("_")[1]), float(z["turn_dps"]), float(z["speed"])))
+        cls = None
+        if labels is not None:
+            lf = labels / f.name
+            cls = np.load(lf)["cls"] if lf.exists() else np.full(real.shape, -1, np.int8)
         for step in STEPS:
             sim = z[f"{step}_range"]
             inc = z[f"{step}_incidence"].astype(np.float32)
             pl = z[f"{step}_planarity"].astype(np.float32)
-            for name, m_real, m_sim in subsets(real, sim, inc, ring, z["coverage"], pl):
+            for name, m_real, m_sim in subsets(real, sim, inc, ring, z["coverage"], pl, cls):
                 t = tallies.setdefault((step, name), Tally(len(files)))
                 rh, sh = np.isfinite(real), np.isfinite(sim)
                 both = rh & sh & m_real
@@ -142,6 +162,7 @@ def main():
     lines = [f"{args.folder}: {n} scans (indices {meta[0][0]}..{meta[-1][0]}), bootstrap over scans, {B} resamples",
              f"coverage (real returns within 10 cm of a surfel centre): median {np.median(cover):.3f}, "
              f"min {np.min(cover):.3f}, scans below 0.8: {int(np.sum(np.array(cover) < 0.8))}",
+             f"surface labels: {labels if labels is not None else 'none'}",
              "range errors in cm (median |dr|, 90th percentile |dr|, median dr), rates in % of real / simulated returns",
              "the floor casts only real returns' own beams, so it has no phantom rate", ""]
     names = [nm for (st, nm) in tallies if st == "floor"]
@@ -155,23 +176,30 @@ def main():
                 ph = "-"
             if name.startswith("incidence") or "planarity" in name:   # from the simulated hit: no missed/phantom
                 mi = ph = "-"
-            if "within 10 cm" in name:             # a property of real returns: no phantom rate
-                ph = "-"
+            if "within 10 cm" in name or name.startswith(("hard surfaces", "surface:")):
+                ph = "-"                           # properties of real returns: no phantom rate
             lines.append(f"  {step:6s} {m:>22s} {p9:>22s} {bi:>22s} {mi:>20s} {ph:>20s} {cnt:>15d}")
         lines.append("")
 
-    lines.append("change from step to step (all surfaces, 1-40 m), 95% interval; * = interval excludes zero")
-    name = "all surfaces, 1-40 m"
-    for a, b in zip(STEPS[1:-1], STEPS[2:]):
-        pa, pb = tallies[(a, name)].stats(W), tallies[(b, name)].stats(W)
-        qa, qb = tallies[(a, name)].stats(w1), tallies[(b, name)].stats(w1)
-        parts = []
-        for k, scale, unit in [("median", 1, "cm"), ("p90", 1, "cm"), ("missed", 100, "pt"), ("phantom", 100, "pt")]:
-            d = (pb[k] - pa[k]) * scale
-            lo, hi = np.nanpercentile(d, [2.5, 97.5])
-            star = "*" if lo > 0 or hi < 0 else " "
-            parts.append(f"{k} {(qb[k] - qa[k]) * scale:+.2f} {unit} [{lo:+.2f}, {hi:+.2f}]{star}")
-        lines.append(f"  {a:>2s} -> {b:2s}: " + "   ".join(parts))
+    for name in ["all surfaces, 1-40 m"] + ([HARD_NAME] if labels is not None else []):
+        lines.append(f"change from step to step ({name}), 95% interval; * = interval excludes zero")
+        for a, b in zip(STEPS[1:-1], STEPS[2:]):
+            pa, pb = tallies[(a, name)].stats(W), tallies[(b, name)].stats(W)
+            qa, qb = tallies[(a, name)].stats(w1), tallies[(b, name)].stats(w1)
+            parts = []
+            rates = [("missed", 100, "pt")] + ([("phantom", 100, "pt")] if name.startswith("all") else [])
+            for k, scale, unit in [("median", 1, "cm"), ("p90", 1, "cm")] + rates:
+                d = (pb[k] - pa[k]) * scale
+                lo, hi = np.nanpercentile(d, [2.5, 97.5])
+                star = "*" if lo > 0 or hi < 0 else " "
+                parts.append(f"{k} {(qb[k] - qa[k]) * scale:+.2f} {unit} [{lo:+.2f}, {hi:+.2f}]{star}")
+            lines.append(f"  {a:>2s} -> {b:2s}: " + "   ".join(parts))
+        lines.append("")
+    if labels is not None:
+        m, _, _, _, _, cnt = fmt(tallies[("floor", HARD_NAME)])
+        med = tallies[("floor", HARD_NAME)].stats(w1)["median"]
+        lines.append(f"stop condition (PROTOCOL.md): floor median |dr| on hard surfaces, 1-40 m = {m.strip()} cm "
+                     f"against 2 cm: {'passes' if med <= 2 else 'fails'}")
     text = "\n".join(lines)
     print(text)
     if args.write:

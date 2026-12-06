@@ -57,3 +57,14 @@ scene v1 (no snap), HEAP-1 validation scans 510, 1010, 1510, 2010, 2510, 10 s wi
     1-2 cm (16.9% of them): 42.2% more than 5 cm in front, 17.4% within 3 cm
     2-4 cm (34.4% of them): 59.1% more than 5 cm in front,  7.9% within 3 cm
     4-100 cm (20.8% of them): 80.9% more than 5 cm in front,  1.5% within 3 cm
+
+current scene, the same 31 validation scans, floor by surface class (hard: pavement, gravel/dirt, building wall); 1155541 hits
+  class                hits    |dr| |dr cos i|  1/cos i  > 20 cm 2-4 ret.
+  pavement             1.4%  3.16cm     0.74cm     3.83    14.2%    56.5%
+  gravel/dirt         17.8%  5.64cm     1.76cm     3.11    15.5%    20.9%
+  grass               17.7%  7.92cm     2.33cm     3.27    17.3%    20.9%
+  trees and bushes     7.7% 10.21cm     5.53cm     1.52    34.1%    20.1%
+  building wall        2.2%  1.62cm     1.32cm     1.11    14.4%    23.4%
+  vehicle              4.7%  1.33cm     0.92cm     1.32    12.2%    16.8%
+  other               26.4%  3.47cm     1.48cm     1.94    18.8%    27.8%
+  unlabelled          22.0%  7.58cm     2.47cm     2.41    31.3%    24.4%

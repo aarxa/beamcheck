@@ -8,6 +8,8 @@ validation scans and compares hits that land more than 5 cm in front of the real
 3 cm of it: how many returns built the hit voxel, its share of its neighbourhood's returns, and how far its
 centre sits off the plane fitted to that neighbourhood.
 
+Part 5 splits the current scene's floor on the same 31 scans by surface class (scripts/label_surfaces.py).
+
 Part 1, three scans, three leave-out windows: the floor (each real return's own beam, per-firing pose) split
 by the incidence angle on the hit surfel, as range error |dr| and as offset along the surfel normal
 |dr cos i|, and the share of hit surfels that are not flat. A small normal offset with a large range error
@@ -104,6 +106,36 @@ def fringe(scans=(510, 1010, 1510, 2010, 2510)):
     return lines
 
 
+def by_surface(out, labels_dir):
+    """The floor on validation scans by protocol surface class (labels from scripts/label_surfaces.py)."""
+    sys.path.insert(0, str(ROOT))
+    from beamcheck.labels import CLASSES
+    rows = {c: [] for c in CLASSES + ("unlabelled",)}
+    for f in sorted(out.glob("scan_*.npz")):
+        z = np.load(f)
+        lf = labels_dir / f.name
+        cls = np.load(lf)["cls"] if lf.exists() else np.full(z["real_range"].shape, -1)
+        r, s = z["real_range"], z["floor_range"]
+        ok = np.isfinite(r) & np.isfinite(s) & (r >= 1) & (r < 40)
+        i = z["floor_incidence"].astype(float)
+        for k, c in enumerate(CLASSES + ("unlabelled",)):
+            m = ok & ((cls == k) if c != "unlabelled" else (cls < 0))
+            rows[c].append(np.c_[(s - r)[m], i[m], z["floor_count"][m]])
+    total = sum(sum(len(x) for x in v) for v in rows.values())
+    lines = [f"current scene, the same 31 validation scans, floor by surface class (hard: pavement, gravel/dirt, "
+             f"building wall); {total} hits", f"  {'class':18s} {'hits':>6s} {'|dr|':>7s} {'|dr cos i|':>10s} "
+             f"{'1/cos i':>8s} {'> 20 cm':>8s} {'2-4 ret.':>8s}"]
+    for c, v in rows.items():
+        if not sum(len(x) for x in v):
+            continue
+        dr, inc, cnt = np.concatenate(v).T
+        sec = 1 / np.cos(np.radians(np.minimum(inc, 89.5)))
+        lines.append(f"  {c:18s} {len(dr) / total:6.1%} {np.median(np.abs(dr)) * 100:5.2f}cm "
+                     f"{np.median(np.abs(dr) / sec) * 100:8.2f}cm {np.median(sec):8.2f} {np.mean(np.abs(dr) > 0.2):8.1%} "
+                     f"{np.mean(cnt < 5):8.1%}")
+    return lines
+
+
 def main():
     lines = ["scene v1 (surfels not snapped onto their neighbourhood plane)",
              f"HEAP-1 validation scans {SCANS} (k % 20 == 10, not held out); real ranges 1-40 m; floor step only",
@@ -143,7 +175,8 @@ def main():
         subprocess.run([sys.executable, str(ROOT / "scripts" / "run_ladder.py"), "--scans", SCANS_31, flag,
                         "--out", str(out)], check=True, stdout=subprocess.DEVNULL)
         lines += breakdown(out, title) + [""]
-    lines += fringe()
+    lines += fringe() + [""]
+    lines += by_surface(ROOT / "out" / "HEAP-1" / "val31-snap", ROOT / "out" / "HEAP-1" / "labels")
     text = "\n".join(lines)
     print(text)
     (ROOT / "results" / "floor_diagnostics.txt").write_text(text + "\n")

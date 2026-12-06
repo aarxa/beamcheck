@@ -12,6 +12,10 @@ Partial (single zarr chunks, fetched by walking the tar headers):
   hesai_points_undistorted       the first --undistorted-chunks chunks (256 scans each), to check our motion model
 Plus every metadata yaml (a few KB), and the XT32 angle-correction file from RSL's grand_tour_box repository.
 
+With --images, also what scripts/label_surfaces.py needs (about 3.8 GB more for HEAP-1): the three HDR cameras'
+JPEGs (images/hdr_{front,left,right}.tar, 2.9 GB) and timestamps, and the Mask2Former Swin-L ADE20K weights
+(facebook/mask2former-swin-large-ade-semantic, 0.87 GB, safetensors) into data/models.
+
 Source: https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset (Robotic Systems Lab, ETH Zurich).
 Data licence per the dataset website: CC BY-SA 4.0.
 """
@@ -44,6 +48,7 @@ def main():
     ap.add_argument("--mission", default="HEAP-1", help=f"one of {list(gt.MISSIONS)} or a folder name")
     ap.add_argument("--undistorted-chunks", type=int, default=2)
     ap.add_argument("--extra", nargs="*", default=[], help="more whole topic tars, e.g. velodyne_points")
+    ap.add_argument("--images", action="store_true", help="HDR camera images and the segmentation model")
     args = ap.parse_args()
     mission = gt.MISSIONS.get(args.mission, args.mission)
     root = gt.mission_dir(mission)
@@ -69,6 +74,19 @@ def main():
         print(f"{topic}: downloading ...", flush=True)
         n = gt.download(gt.topic_url(mission, topic), dest)
         print(f"   {n / 1e6:.0f} MB")
+
+    if args.images:
+        from beamcheck import labels
+        for cam in labels.CAMERAS:
+            for kind in ("data", "images"):
+                dest = root / kind / f"{cam}.tar"
+                if not dest.exists():
+                    print(f"{kind}/{cam}: downloading ...", flush=True)
+                    n = gt.download(f"{gt.HF}/{mission}/{kind}/{cam}.tar", dest)
+                    print(f"   {n / 1e6:.0f} MB")
+        from huggingface_hub import snapshot_download
+        path = snapshot_download(labels.MODEL, cache_dir=labels.MODELS, allow_patterns=["*.json", "model.safetensors"])
+        print(f"{labels.MODEL} -> {path}")
 
     topic = "hesai_points_undistorted"
     url, parts = gt.topic_url(mission, topic), root / "parts" / topic
