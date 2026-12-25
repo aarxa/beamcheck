@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>beamcheck · a LiDAR simulator, scored beam by beam</title>
+  <meta name="description" content="A LiDAR simulator scored against the real sensor, firing by firing, on held-out scans from ETH Zürich's GrandTour dataset. Step through the sensor model and watch the error change.">
+  <meta property="og:title" content="beamcheck">
+  <meta property="og:description" content="A LiDAR simulator, scored beam by beam against the real sensor.">
+  <meta property="og:image" content="https://aarxa.github.io/beamcheck/poster.jpg">
+  <meta property="og:url" content="https://aarxa.github.io/beamcheck/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307080a'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffb02e'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ffb02e' stroke-opacity='.5'/%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='%23ffb02e' stroke-opacity='.25'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="gl" aria-label="The real scan and the simulated one in 3D. Drag to orbit, scroll or pinch to zoom."></canvas>
+
+  <header class="mast">
+    <a class="mark" href="./" aria-label="beamcheck">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="12" r="6.5" class="r1"/><circle cx="12" cy="12" r="10.5" class="r2"/></svg>
+      <span>beamcheck</span>
+    </a>
+    <p class="tag">A LiDAR simulator, scored beam by beam against the real sensor.</p>
+    <button class="ghost about-btn" id="aboutBtn" aria-expanded="false" aria-controls="about">How it works</button>
+  </header>
+
+  <aside class="panel" id="panel">
+    <p class="lede">ETH Zürich's ANYmal robot walked a gravel work site with a Hesai XT32 LiDAR on its back. Each scan here was held out of everything used to build the scene. beamcheck simulates all <b>64,000</b> firings of it and compares every one with what the real sensor measured.</p>
+
+    <section class="block">
+      <div class="block__h"><span>Sensor model</span><span class="dim">median error, this scan</span></div>
+      <ol class="ladder" id="ladder"></ol>
+      <div class="scale"><span>0</span><span class="bar-note"><i></i>2 cm bar</span><span id="scaleMax">20 cm</span></div>
+      <button class="ghost play" id="playLadder">▶ Step through the model</button>
+    </section>
+
+    <section class="block">
+      <div class="block__h"><span id="readTitle">This scan</span><span class="dim">all 152 held-out scans</span></div>
+      <dl class="reads" id="reads"></dl>
+    </section>
+
+    <section class="block">
+      <div class="block__h"><span>Colour by</span></div>
+      <div class="seg" id="modes" role="radiogroup" aria-label="Colour the points by">
+        <button role="radio" data-mode="error" aria-checked="true">Error</button>
+        <button role="radio" data-mode="overlay" aria-checked="false">Real vs sim</button>
+        <button role="radio" data-mode="surface" aria-checked="false">Surface</button>
+      </div>
+      <ul class="legend" id="legend"></ul>
+    </section>
+
+    <section class="block cam" id="camBlock">
+      <div class="block__h"><span>Front camera</span><span class="dim" id="camNote"></span></div>
+      <img id="camImg" alt="The robot's front camera at this scan">
+    </section>
+  </aside>
+
+  <footer class="dock">
+    <svg class="map" id="map" viewBox="0 0 100 100" aria-label="The robot's walk; the dot is this scan"></svg>
+    <div class="scrub">
+      <div class="scrub__row">
+        <button class="ghost icon" id="prev" aria-label="Previous scan">‹</button>
+        <input type="range" id="scan" min="0" max="15" value="0" step="1" aria-label="Scan">
+        <button class="ghost icon" id="next" aria-label="Next scan">›</button>
+        <button class="ghost icon" id="walk" aria-label="Play the walk">▶</button>
+      </div>
+      <div class="scrub__meta"><span id="scanLabel">Loading…</span><span id="scanMeta" class="dim"></span></div>
+    </div>
+    <div class="status"><b>In progress.</b> <span id="status">The scene alone is still 4.7 cm off on hard surfaces, against the 2 cm bar set before any simulation ran. Until it's met, these numbers are a record, not claims about sensor effects.</span></div>
+  </footer>
+
+  <div class="hint" id="hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
+  <div class="loading" id="loading"><span></span>Loading scans…</div>
+
+  <section class="about" id="about" hidden>
+    <div class="about__in">
+      <button class="ghost close" id="aboutClose" aria-label="Close">✕</button>
+      <h2>How it works</h2>
+      <p>One real scan is held out. The scene is built from scans taken at other times (every 2 s slice within 10 s of the held-out scan is left out) as 5 cm voxels turned into small surfels. Then the held-out scan is simulated with the sensor's own beam table and firing times and the robot's motion during the sweep, and every laser firing is compared with the real one: the range error, returns the simulator missed, and returns it invented.</p>
+      <p>Each step of the model adds one effect, so the drop in error between steps is what that effect is worth:</p>
+      <dl class="steps">
+        <dt>A</dt><dd><b>Generic XT32.</b> The spec sheet's 1° beam spacing, beams from the centre of the sensor, and the whole 0.1 s sweep at one pose.</dd>
+        <dt>B1</dt><dd><b>+ this unit's calibration.</b> The angle-correction file shipped with this sensor.</dd>
+        <dt>B2</dt><dd><b>+ lens offset.</b> Beams leave from a lens in the spinning head, 31.8 mm out from the spin axis and 13.4 mm against the spin, which the data shows.</dd>
+        <dt>C</dt><dd><b>+ robot motion.</b> Every firing is cast from the robot's pose at that instant, from the odometry interpolated through the sweep.</dd>
+        <dt>Floor</dt><dd><b>Scene alone.</b> Each real return's own beam, cast from its exact firing pose. No sensor modelling is left to get wrong, so what remains is the scene and the poses. Until that floor is under the 2 cm bar, the steps above can't be read as sensor effects.</dd>
+      </dl>
+      <p>On this mission the floor stays above the bar, mostly because its hard surface is gravel seen at grazing angles. The bar isn't moved to fit.</p>
+      <p>Errors are measured 1 to 40 m from the sensor. Surface classes come from projecting each return into the HDR cameras and segmenting the images (Mask2Former). The scoring rules and the bar were written down before any simulation ran.</p>
+      <p class="dim small">Showing 16 of the 152 held-out scans of one mission, evenly spaced. Points are placed along each beam at its measured or simulated range.</p>
+      <p class="credits small">Scan data and camera images: <a href="https://grand-tour.leggedrobotics.com/" target="_blank" rel="noopener">GrandTour dataset</a>, Robotic Systems Lab, ETH Zürich, CC BY-SA 4.0. The data on this page is derived from it and shared under the same licence. Code: MIT, <a href="https://github.com/aarxa/beamcheck" target="_blank" rel="noopener">on GitHub</a>. Rendering: three.js (MIT).</p>
+      <p class="small">Built by Aarya · <a href="https://aarxa.com" target="_blank" rel="noopener">aarxa.com</a></p>
+    </div>
+  </section>
+
+  <noscript><p class="nojs">beamcheck's viewer needs JavaScript and WebGL. The project and its numbers are on <a href="https://github.com/aarxa/beamcheck">GitHub</a>.</p></noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
