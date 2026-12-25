@@ -6,12 +6,17 @@ held out, the scene is built from scans taken at other times, and the held-out s
 sensor's own beam table, firing times and the robot's motion during the sweep. Every laser firing is then
 compared: range error, returns the simulator missed, and returns it invented.
 
+[![A held-out scan in the demo, every firing coloured by range error: the full model, then the generic sensor, then back through this unit's calibration](https://aarxa.github.io/beamcheck/hero.webp)](https://aarxa.github.io/beamcheck/)
+
+*A held-out scan in the demo. Every return is drawn along its beam and coloured by its range error: pale is under the
+2 cm bar, red is 15 cm or more off, and cyan marks returns the simulator invented. The cloud goes from the
+full model to the generic sensor and back through this unit's calibration.*
+
+**[Try the demo](https://aarxa.github.io/beamcheck/):** 16 held-out HEAP-1 scans in 3D in the browser. Step through the
+sensor model and watch each firing's error change, or colour the scan by surface class. Its code is in [demo/](demo/).
+
 The goal is an error budget: how much of the gap between simulation and the real sensor each modelled
 effect closes, by surface, range and incidence angle.
-
-**[Try the demo](https://aarxa.github.io/beamcheck/):** 16 held-out HEAP-1 scans in 3D in the browser. Step
-through the sensor model and watch each firing's error change, or colour the scan by surface class.
-Its code is in [demo/](demo/).
 
 **Status, 2026-12-05:** the pipeline runs end to end on one mission (HEAP-1, 152 held-out scans), and
 returns carry surface classes from the HDR cameras. The scene is not good enough yet. The floor measures
