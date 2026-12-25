@@ -9,6 +9,10 @@ compared: range error, returns the simulator missed, and returns it invented.
 The goal is an error budget: how much of the gap between simulation and the real sensor each modelled
 effect closes, by surface, range and incidence angle.
 
+**[Try the demo](https://aarxa.github.io/beamcheck/):** 16 held-out HEAP-1 scans in 3D in the browser. Step
+through the sensor model and watch each firing's error change, or colour the scan by surface class.
+Its code is in [demo/](demo/).
+
 **Status, 2026-12-05:** the pipeline runs end to end on one mission (HEAP-1, 152 held-out scans), and
 returns carry surface classes from the HDR cameras. The scene is not good enough yet. The floor measures
 scene and pose error alone. On hard surfaces, the set the protocol gates on, its median range error is
